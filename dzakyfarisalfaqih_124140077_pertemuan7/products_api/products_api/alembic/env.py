@@ -1,6 +1,7 @@
 from alembic import context
 from pyramid.paster import get_appsettings, setup_logging
 from sqlalchemy import engine_from_config
+from pathlib import Path
 
 from products_api.models import get_database_url
 from products_api.models.meta import Base
@@ -19,7 +20,10 @@ def run_migrations_offline():
 
 def run_migrations_online():
     settings = get_appsettings(config.config_file_name)
-    settings['sqlalchemy.url'] = get_database_url()
+    # Tests use their isolated SQLite database from testing.ini. For other
+    # configs, use the application's PostgreSQL URL from the environment.
+    if Path(config.config_file_name).name != 'testing.ini':
+        settings['sqlalchemy.url'] = get_database_url()
     connectable = engine_from_config(settings, prefix='sqlalchemy.')
 
     with connectable.connect() as connection:
