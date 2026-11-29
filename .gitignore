@@ -19,7 +19,7 @@ Data.fs*
 .DS_Store
 coverage
 test
-
+.env
 
 # Python environments and generated files
 venv/

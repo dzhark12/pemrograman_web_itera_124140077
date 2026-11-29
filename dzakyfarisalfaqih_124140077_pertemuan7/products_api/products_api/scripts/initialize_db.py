@@ -1,48 +1,42 @@
-import argparse
-import sys
+import transaction
+from pyramid.paster import get_appsettings, setup_logging
+from sqlalchemy import engine_from_config
 
-from pyramid.paster import bootstrap, setup_logging
-from sqlalchemy.exc import OperationalError
-
-from .. import models
-
-
-def setup_models(dbsession):
-    """
-    Add or update models / fixtures in the database.
-
-    """
-    model = models.mymodel.MyModel(name='one', value=1)
-    dbsession.add(model)
+from ..models import get_database_url, get_session_factory, get_tm_session
+from ..models.product import Product
 
 
-def parse_args(argv):
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        'config_uri',
-        help='Configuration file, e.g., development.ini',
-    )
-    return parser.parse_args(argv[1:])
+def main():
+    config_uri = 'development.ini'
+    setup_logging(config_uri)
+    settings = get_appsettings(config_uri)
+    settings['sqlalchemy.url'] = get_database_url()
+
+    engine = engine_from_config(settings, 'sqlalchemy.')
+    session_factory = get_session_factory(engine)
+
+    with transaction.manager:
+        dbsession = get_tm_session(session_factory, transaction.manager)
+        seed_products = [
+            Product(
+                name='Laptop Premium',
+                description='High performance laptop',
+                price=1299.99,
+                sku='LP1001',
+                is_active=True,
+            ),
+            Product(
+                name='Smartphone Pro',
+                description='Latest model smartphone',
+                price=899.99,
+                sku='SP2002',
+                is_active=True,
+            ),
+        ]
+        for item in seed_products:
+            if not dbsession.query(Product).filter_by(sku=item.sku).first():
+                dbsession.add(item)
 
 
-def main(argv=sys.argv):
-    args = parse_args(argv)
-    setup_logging(args.config_uri)
-    env = bootstrap(args.config_uri)
-
-    try:
-        with env['request'].tm:
-            dbsession = env['request'].dbsession
-            setup_models(dbsession)
-    except OperationalError:
-        print('''
-Pyramid is having a problem using your SQL database.  The problem
-might be caused by one of the following things:
-
-1.  You may need to initialize your database tables with `alembic`.
-    Check your README.txt for description and try to run it.
-
-2.  Your database server may not be running.  Check that the
-    database server referred to by the "sqlalchemy.url" setting in
-    your "development.ini" file is running.
-            ''')
+if __name__ == '__main__':
+    main()

@@ -3,6 +3,7 @@
 *.pyc
 *$py.class
 *~
+.env
 .coverage
 coverage.xml
 build/
