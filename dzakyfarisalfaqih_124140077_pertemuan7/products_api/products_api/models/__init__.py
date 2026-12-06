@@ -7,6 +7,8 @@ import zope.sqlalchemy
 
 # Import models to register them with SQLAlchemy
 from .product import Product  # noqa: F401
+from .customer import Customer  # noqa: F401
+from .order import Order  # noqa: F401
 
 # Run configure_mappers after defining all models
 configure_mappers()
@@ -51,12 +53,12 @@ def includeme(config):
     config.include('pyramid_tm')
     config.include('pyramid_retry')
 
-    engine = get_engine(settings)
+    engine = settings.get('dbengine') or get_engine(settings)
     session_factory = get_session_factory(engine)
     config.registry['dbsession_factory'] = session_factory
 
     config.add_request_method(
-        lambda r: get_tm_session(session_factory, r.tm),
+        lambda r: r.environ.get('app.dbsession') or get_tm_session(session_factory, r.tm),
         'dbsession',
         reify=True,
     )

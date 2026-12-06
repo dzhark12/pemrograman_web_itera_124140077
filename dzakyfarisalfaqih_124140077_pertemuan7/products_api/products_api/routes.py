@@ -3,3 +3,7 @@ def includeme(config):
     config.add_route('home', '/')
     config.add_route('api_v1.products', '/api/v1/products')
     config.add_route('api_v1.product', r'/api/v1/products/{id:\d+}')
+    config.add_route('api_v1.customers', '/api/v1/customers')
+    config.add_route('api_v1.customer', r'/api/v1/customers/{id:\d+}')
+    config.add_route('api_v1.orders', '/api/v1/orders')
+    config.add_route('api_v1.order', r'/api/v1/orders/{id:\d+}')
